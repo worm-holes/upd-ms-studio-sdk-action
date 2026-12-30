@@ -1,1 +1,2 @@
+latest-chrome-ua
 modelscope>=1.40.3

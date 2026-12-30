@@ -20,6 +20,7 @@ import argparse
 import requests
 from typing import Optional
 from modelscope_hub import HubApi
+from latest_chrome_ua import latest_chrome_ua
 from common import (
     ActionError,
     create_api,
@@ -33,12 +34,8 @@ from common import (
 EXIT_UPGRADED = 0
 EXIT_UP_TO_DATE = 3
 EXIT_ERROR = 1
-
 WEB_API = "https://www.modelscope.cn/api/v1"
-WEB_UA = (
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36"
-)
+WEB_UA = latest_chrome_ua()
 
 
 def version_key(raw: str) -> tuple:
@@ -138,6 +135,7 @@ def get_web_studio(token: str, owner: str, name: str) -> dict:
     payload = data.get("Data") if isinstance(data, dict) else None
     if not isinstance(payload, dict) or not payload:
         raise ActionError(f"无法获取创空间网页端信息: {owner}/{name}")
+
     return payload
 
 
@@ -153,6 +151,7 @@ def get_web_images(token: str) -> list[dict]:
     )
     if not isinstance(versions, list):
         raise ActionError("无法获取基础镜像列表（网页端）")
+
     return [item for item in versions if isinstance(item, dict)]
 
 
@@ -310,9 +309,9 @@ def update_to_latest(api: HubApi, token: str, owner: str, name: str) -> bool:
     )
     if new_sdk and applied_sdk is None:
         sdk_upgraded = False
+
     image_upgraded = image_applied
     log("创空间设置已更新，将在深度重启后生效")
-
     return sdk_upgraded or image_upgraded
 
 

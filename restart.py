@@ -16,6 +16,7 @@ import argparse
 import requests
 from modelscope import HubApi
 from common import ActionError, get_input, get_studio_id, log
+from latest_chrome_ua import latest_chrome_ua
 
 RESTART_MAX_ATTEMPTS = 3
 RESTART_MAX_WAIT_SECONDS = 900
@@ -39,17 +40,11 @@ def restart_studio(
     repo_page = f"{endpoint}/studios/{repo}"
     status_api = f"{endpoint}/api/v1/studio/{repo}/status"
     reboot_api = f"{endpoint}/api/v1/studio/{repo}/reset_restart"
-
-    header = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36",
-        "Cookie": token2ck(token),
-    }
-
+    header = {"User-Agent": latest_chrome_ua(), "Cookie": token2ck(token)}
     log(f"触发深度重启: {reboot_api}")
     response = requests.put(reboot_api, headers=header, timeout=30)
     response.raise_for_status()
     time.sleep(hold)
-
     deadline = time.monotonic() + max_wait
     while time.monotonic() < deadline:
         status = requests.get(status_api, headers=header, timeout=30).json()["Data"][
@@ -59,6 +54,7 @@ def restart_studio(
         if status == "Running":
             log(f"深度重启完成: {repo_page}")
             return
+
         requests.get(repo_page, headers=header, timeout=30)  # 主动访问以加速平台调度
         time.sleep(hold)
 
@@ -75,7 +71,6 @@ def main() -> int:
         help="Your ModelScope Repo Name (owner/name)",
     )
     args = parser.parse_args()
-
     try:
         token = get_input("INPUT_TOKEN", args.token)
         repo = get_studio_id(args.repo)
